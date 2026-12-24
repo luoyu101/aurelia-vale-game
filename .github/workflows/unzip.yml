@@ -1,0 +1,38 @@
+name: unzip
+on:
+  push:
+    paths:
+      - 'aurelia-vale-game-repo.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract game files
+        run: |
+          set -e
+          mkdir -p _extract
+          unzip -o aurelia-vale-game-repo.zip -d _extract
+          rm aurelia-vale-game-repo.zip
+          shopt -s dotglob nullglob
+          items=(_extract/*)
+          if [ "${#items[@]}" -eq 1 ] && [ -d "${items[0]}" ]; then
+            items=("${items[0]}"/*)
+          fi
+          for p in "${items[@]}"; do
+            base="$(basename "$p")"
+            if [ "$base" = "__MACOSX" ]; then continue; fi
+            rm -rf "./$base"
+            mv "$p" .
+          done
+          rm -rf _extract
+          rm -f .github/workflows/unzip.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          find . -path ./.git -prune -o -type f -print
+          git config user.name "luoyu101"
+          git config user.email "luoyu101@users.noreply.github.com"
+          git add -A
+          git commit -m "Upload game files"
+          git push
